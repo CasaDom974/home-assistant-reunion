@@ -1,0 +1,35 @@
+blueprint:
+  name: CasaDom • Filtration prolongée
+  description: "La commande de filtration est restée active au-delà de la durée choisie. Alerte dans Home Assistant uniquement. Le délai repart à zéro au rechargement."
+  domain: automation
+  input:
+    source0:
+      name: Commande de filtration
+      selector:
+        entity:
+          filter:
+            - domain: switch
+    duree:
+      name: Durée continue avant alerte
+      default: 720
+      selector:
+        number:
+          min: 1
+          max: 1440
+          step: 1
+          unit_of_measurement: min
+          mode: box
+trigger_variables:
+  e0: !input source0
+triggers:
+  - trigger: template
+    value_template: "{{ states(e0) in ['on'] }}"
+    for:
+      minutes: !input duree
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: "casadom_{{ this.entity_id | replace('.', '_') }}"
+      title: "Filtration prolongée • {{ now().strftime('%d/%m %H:%M') }}"
+      message: "La commande de filtration est restée active au-delà de la durée choisie. Vérifiez l’état actuel de {{ e0 }}. Cette alerte reste visible jusqu’à sa suppression."
+mode: single
