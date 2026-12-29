@@ -1,0 +1,42 @@
+blueprint:
+  name: CasaDom • Climatisation et fenêtre ouverte
+  description: "Une ouverture est détectée alors que la climatisation est en mode froid ou déshumidification. Alerte dans Home Assistant uniquement. Le délai repart à zéro au rechargement."
+  domain: automation
+  input:
+    source0:
+      name: Contact de fenêtre
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    source1:
+      name: Climatisation
+      selector:
+        entity:
+          filter:
+            - domain: climate
+    duree:
+      name: Durée continue avant alerte
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 1440
+          step: 1
+          unit_of_measurement: min
+          mode: box
+trigger_variables:
+  e0: !input source0
+  e1: !input source1
+triggers:
+  - trigger: template
+    value_template: "{{ states(e0) in ['on'] and states(e1) in ['cool', 'dry'] }}"
+    for:
+      minutes: !input duree
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: "casadom_{{ this.entity_id | replace('.', '_') }}"
+      title: "Climatisation et fenêtre ouverte • {{ now().strftime('%d/%m %H:%M') }}"
+      message: "Une ouverture est détectée alors que la climatisation est en mode froid ou déshumidification. Vérifiez l’état actuel de {{ e0 }} et de {{ e1 }}. Cette alerte reste visible jusqu’à sa suppression."
+mode: single
